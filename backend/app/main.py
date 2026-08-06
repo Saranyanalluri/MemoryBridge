@@ -1,0 +1,46 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+import json
+from pathlib import Path
+from app.services.face_service import load_known_faces
+
+app = FastAPI()
+@app.on_event("startup")
+def startup_event():
+    load_known_faces()
+
+# Allow frontend to access backend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Path to memories.json
+BASE_DIR = Path(__file__).resolve().parent.parent
+MEMORY_FILE = BASE_DIR / "data" / "memories.json"
+
+
+@app.get("/")
+def home():
+    return {"message": "MemoryBridge Backend Running 🚀"}
+
+
+@app.get("/health")
+def health():
+    return {"status": "healthy"}
+
+
+@app.get("/memory/{person}")
+def get_memory(person: str):
+    with open(MEMORY_FILE, "r", encoding="utf-8") as file:
+        memories = json.load(file)
+
+    person = person.lower()
+
+    if person in memories:
+        return memories[person]
+
+    return {"error": "Person not found"}

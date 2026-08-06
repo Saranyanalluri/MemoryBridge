@@ -1,0 +1,23 @@
+{
+  "saranya": {
+    "name": "Saranya",
+    "relationship": "Patient",
+    "last_visit": "Today",
+    "shared_memory": "Worked on the MemoryBridge hackathon project together.",
+    "ai_reminder": "This is Saranya. Today you worked together on building the MemoryBridge project. You discussed AI, face recognition, and how technology can help people with dementia."
+  },
+  "ritesh": {
+    "name": "Ritesh",
+    "relationship": "Teammate",
+    "last_visit": "Today",
+    "shared_memory": "Designed the project architecture and helped with the frontend.",
+    "ai_reminder": "This is Ritesh, your teammate. Earlier today you worked together on the MemoryBridge interface and discussed the project workflow."
+  },
+  "ramcharan": {
+    "name": "Ramcharan",
+    "relationship": "Teammate",
+    "last_visit": "Today",
+    "shared_memory": "Helped build the backend and connected the AI modules.",
+    "ai_reminder": "This is Ramcharan, your teammate. Today you worked together on the backend and discussed integrating AI into the application."
+  }
+}
