@@ -3,8 +3,14 @@ from fastapi.middleware.cors import CORSMiddleware
 import json
 from pathlib import Path
 from app.services.face_service import load_known_faces
+from fastapi import UploadFile, File
+from PIL import Image
+import numpy as np
+
+from app.services.face_service import load_known_faces, recognize_face
 
 app = FastAPI()
+load_known_faces()
 @app.on_event("startup")
 def startup_event():
     load_known_faces()
@@ -44,3 +50,21 @@ def get_memory(person: str):
         return memories[person]
 
     return {"error": "Person not found"}
+@app.post("/recognize")
+async def recognize(file: UploadFile = File(...)):
+
+    image = Image.open(file.file).convert("RGB")
+    image = np.array(image)
+
+    person = recognize_face(image)
+
+    if person is None:
+        return {
+            "recognized": False,
+            "person": None
+        }
+
+    return {
+        "recognized": True,
+        "person": person
+    }

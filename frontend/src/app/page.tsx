@@ -1,8 +1,9 @@
 "use client";
 import Webcam from "react-webcam";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 
 export default function Home() {
+  const webcamRef = useRef<Webcam>(null);
   const [memory, setMemory] = useState({
   name: "No visitor",
   relationship: "-",
@@ -15,6 +16,43 @@ export default function Home() {
   const data = await response.json();
   setMemory(data);
 };
+const recognizeFromCamera = async () => {
+
+  if (!webcamRef.current) return;
+
+  const imageSrc = webcamRef.current.getScreenshot();
+
+  if (!imageSrc) return;
+
+  const blob = await fetch(imageSrc).then(res => res.blob());
+
+  const formData = new FormData();
+
+  formData.append("file", blob, "frame.jpg");
+
+  const response = await fetch(
+    "http://127.0.0.1:8000/recognize",
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+
+  const result = await response.json();
+
+  if (result.recognized) {
+    recognizeVisitor(result.person);
+  }
+};
+useEffect(() => {
+
+  const interval = setInterval(() => {
+    recognizeFromCamera();
+  }, 2000);
+
+  return () => clearInterval(interval);
+
+}, []);
   return (
     <main className="min-h-screen w-screen bg-gray-100 p-8">
       <h1 className="text-4xl font-bold text-center text-blue-700 mb-8">
@@ -30,6 +68,7 @@ export default function Home() {
           </h2>
 
           <Webcam
+            ref={webcamRef}
             audio={false}
             screenshotFormat="image/jpeg"
             className="rounded-xl w-full h-80 object-cover"
