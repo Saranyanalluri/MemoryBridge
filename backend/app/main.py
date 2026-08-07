@@ -68,3 +68,20 @@ async def recognize(file: UploadFile = File(...)):
         "recognized": True,
         "person": person
     }
+from pydantic import BaseModel
+
+class RegisterRequest(BaseModel):
+    name: str
+    relationship: str
+
+
+@app.post("/register")
+def register_person(data: RegisterRequest):
+
+    print("New Person:")
+    print("Name:", data.name)
+    print("Relationship:", data.relationship)
+
+    return {
+        "message": "Registration request received"
+    }

@@ -5,7 +5,12 @@ import { useState, useRef, useEffect } from "react";
 export default function Home() {
   const webcamRef = useRef<Webcam>(null);
   const [currentPerson, setCurrentPerson] = useState("");
- const isRecognizing = useRef(false);
+  const [showRegister, setShowRegister] = useState(false);
+  const [lastDetection, setLastDetection] = useState("--");
+  const [systemStatus, setSystemStatus] = useState("Waiting for Visitor...");
+  const [newName, setNewName] = useState("");
+  const [newRelationship, setNewRelationship] = useState("");
+  const isRecognizing = useRef(false);
   const [memory, setMemory] = useState({
   name: "No visitor",
   relationship: "-",
@@ -52,11 +57,22 @@ const recognizeFromCamera = async () => {
         result.person !== currentPerson
     ) {
         setCurrentPerson(result.person);
+        setLastDetection(
+            new Date().toLocaleTimeString()
+        );
+
+        setSystemStatus("Visitor Recognized");
+
         await recognizeVisitor(result.person);
     }
     else if (!result.recognized) {
 
       setCurrentPerson("");
+      setLastDetection(
+        new Date().toLocaleTimeString()
+      );
+
+      setSystemStatus("Registration Required");
 
       setMemory({
         name: "Unknown Visitor",
@@ -114,30 +130,39 @@ useEffect(() => {
           <h2 className="text-2xl font-bold mb-6 text-gray-900">
             👤 Current Visitor
           </h2>
-        <div className="flex gap-3 mb-6 flex-wrap">
+          <div className="bg-gray-100 border rounded-xl p-4 mb-6">
+            <h3 className="text-lg font-bold text-gray-900 mb-4">
+              🤖 AI Recognition Engine
+            </h3>
 
-          <button
-            onClick={() => recognizeVisitor("saranya")}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
-          >
-            Saranya
-          </button>
+            <div className="space-y-2 text-black">
 
-          <button
-            onClick={() => recognizeVisitor("ritesh")}
-            className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700"
-          >
-            Ritesh
-          </button>
+              <p>🟢 <b>Camera</b> : Connected</p>
 
-          <button
-            onClick={() => recognizeVisitor("ramcharan")}
-            className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700"
-          >
-            Ramcharan
-          </button>
+              <p>🟢 <b>AI Engine</b> : Running</p>
 
-        </div>
+              <p>
+                👤 <b>Visitor Status</b> :
+                {" "}
+                {currentPerson || "Unknown Visitor"}
+              </p>
+
+              <p>
+                🕒 <b>Last Detection</b> :
+                {" "}
+                {lastDetection}
+              </p>
+
+              <p>
+                📡 <b>System Status</b> :
+                {" "}
+                {systemStatus}
+              </p>
+
+            </div>
+
+          </div>
+         
 
           <div className="space-y-4">
 
@@ -180,15 +205,71 @@ useEffect(() => {
               </p>
 
             </div>
-            {memory.name === "Unknown Visitor" && (
-
+        {memory.name === "Unknown Visitor" && (
+          <>
           <button
             className="mt-6 w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl text-lg font-semibold"
+            onClick={() => setShowRegister(true)}
           >
             ➕ Register New Person
           </button>
+          
+          {showRegister && (
+
+            <div className="mt-6 p-4 bg-gray-100 rounded-xl border">
+
+              <h3 className="text-xl font-bold mb-4 text-black">
+                Register New Person
+              </h3>
+
+              <input
+                type="text"
+                placeholder="Enter Name"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                className="w-full p-2 border rounded mb-3 text-black"
+              />
+
+              <input
+                type="text"
+                placeholder="Relationship"
+                value={newRelationship}
+                onChange={(e) => setNewRelationship(e.target.value)}
+                className="w-full p-2 border rounded mb-3 text-black"
+              />
+
+              <button
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded"
+                onClick={async () => {
+
+                  const response = await fetch(
+                    "http://127.0.0.1:8000/register",
+                    {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                      name: newName,
+                      relationship: newRelationship,
+                    }),
+                  }
+                );
+
+                const result = await response.json();
+
+                alert(result.message);
+
+              }}
+            >
+              Register
+            </button>
+            </div>
 
           )}
+
+      </>
+    )}
             <button
               className="mt-6 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl text-lg font-semibold"
               onClick={() => speechSynthesis.speak(new SpeechSynthesisUtterance(memory.ai_reminder))}
