@@ -4,6 +4,8 @@ import { useState, useRef, useEffect } from "react";
 
 export default function Home() {
   const webcamRef = useRef<Webcam>(null);
+  const [currentPerson, setCurrentPerson] = useState("");
+ const isRecognizing = useRef(false);
   const [memory, setMemory] = useState({
   name: "No visitor",
   relationship: "-",
@@ -17,42 +19,68 @@ export default function Home() {
   setMemory(data);
 };
 const recognizeFromCamera = async () => {
+  if (isRecognizing.current) return;
 
-  if (!webcamRef.current) return;
+  isRecognizing.current = true;
 
-  const imageSrc = webcamRef.current.getScreenshot();
+  try {
+    if (!webcamRef.current) return;
 
-  if (!imageSrc) return;
+    const imageSrc = webcamRef.current.getScreenshot();
 
-  const blob = await fetch(imageSrc).then(res => res.blob());
+    if (!imageSrc) return;
 
-  const formData = new FormData();
+    const blob = await fetch(imageSrc).then((res) => res.blob());
 
-  formData.append("file", blob, "frame.jpg");
+    const formData = new FormData();
+    formData.append("file", blob, "frame.jpg");
 
-  const response = await fetch(
-    "http://127.0.0.1:8000/recognize",
-    {
-      method: "POST",
-      body: formData,
+    const response = await fetch(
+      "http://127.0.0.1:8000/recognize",
+      {
+        method: "POST",
+        body: formData,
+      }
+    );
+    if (!response.ok) {
+        throw new Error("Backend request failed");
     }
-  );
+    const result = await response.json();
 
-  const result = await response.json();
+    if (
+        result.recognized &&
+        result.person !== currentPerson
+    ) {
+        setCurrentPerson(result.person);
+        await recognizeVisitor(result.person);
+    }
+    else if (!result.recognized) {
 
-  if (result.recognized) {
-    recognizeVisitor(result.person);
+      setCurrentPerson("");
+
+      setMemory({
+        name: "Unknown Visitor",
+        relationship: "-",
+        last_visit: "-",
+        shared_memory: "This person is not registered.",
+        ai_reminder: "Please register this visitor."
+      });
+
+    }
+  } catch (err) {
+    console.error(err);
+  } finally {
+    isRecognizing.current = false;
+
+    setTimeout(() => {
+      recognizeFromCamera();
+    }, 1000);
   }
 };
 useEffect(() => {
-
-  const interval = setInterval(() => {
-    recognizeFromCamera();
-  }, 2000);
-
-  return () => clearInterval(interval);
-
+  recognizeFromCamera();
 }, []);
+
   return (
     <main className="min-h-screen w-screen bg-gray-100 p-8">
       <h1 className="text-4xl font-bold text-center text-blue-700 mb-8">
@@ -71,6 +99,11 @@ useEffect(() => {
             ref={webcamRef}
             audio={false}
             screenshotFormat="image/jpeg"
+            videoConstraints={{
+              width: 640,
+              height: 480,
+              facingMode: "user",
+            }}
             className="rounded-xl w-full h-80 object-cover"
           />
         </div>
@@ -147,7 +180,15 @@ useEffect(() => {
               </p>
 
             </div>
+            {memory.name === "Unknown Visitor" && (
 
+          <button
+            className="mt-6 w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl text-lg font-semibold"
+          >
+            ➕ Register New Person
+          </button>
+
+          )}
             <button
               className="mt-6 w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl text-lg font-semibold"
               onClick={() => speechSynthesis.speak(new SpeechSynthesisUtterance(memory.ai_reminder))}

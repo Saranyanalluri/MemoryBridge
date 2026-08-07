@@ -6,7 +6,10 @@ from numpy.linalg import norm
 
 # Initialize InsightFace
 app = FaceAnalysis()
-app.prepare(ctx_id=0)
+app.prepare(
+    ctx_id=0,
+    det_size=(320, 320)
+)
 
 FACES_DIR = "faces"
 
