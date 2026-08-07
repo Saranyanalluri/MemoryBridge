@@ -2,6 +2,7 @@
 import Webcam from "react-webcam";
 import { useState, useRef, useEffect } from "react";
 
+
 export default function Home() {
   const webcamRef = useRef<Webcam>(null);
   const [currentPerson, setCurrentPerson] = useState("");
@@ -10,6 +11,7 @@ export default function Home() {
   const [systemStatus, setSystemStatus] = useState("Waiting for Visitor...");
   const [newName, setNewName] = useState("");
   const [newRelationship, setNewRelationship] = useState("");
+  const [captureProgress, setCaptureProgress] = useState(0);
   const isRecognizing = useRef(false);
   const [memory, setMemory] = useState({
   name: "No visitor",
@@ -221,6 +223,12 @@ useEffect(() => {
               <h3 className="text-xl font-bold mb-4 text-black">
                 Register New Person
               </h3>
+              {captureProgress > 0 && (
+                <p className="text-center text-blue-700 font-semibold mb-3">
+                  📷 Capturing Images... {captureProgress}/10
+                </p>
+              )}
+
 
               <input
                 type="text"
@@ -259,7 +267,33 @@ useEffect(() => {
                 const result = await response.json();
 
                 alert(result.message);
+                for (let i = 1; i <= 10; i++) {
 
+                  setCaptureProgress(i);
+
+                  const imageSrc = webcamRef.current?.getScreenshot();
+
+                  if (!imageSrc) continue;
+
+                  const blob = await fetch(imageSrc).then((res) => res.blob());
+
+                  const formData = new FormData();
+
+                  formData.append("name", newName);
+                  formData.append("file", blob, `${i}.jpg`);
+
+                  await fetch("http://127.0.0.1:8000/upload-face", {
+                    method: "POST",
+                    body: formData,
+                  });
+
+                  // Wait 500ms before taking the next picture
+                  await new Promise((resolve) => setTimeout(resolve, 500));
+                }
+
+                setCaptureProgress(0);
+
+                alert("Registration Completed!");
               }}
             >
               Register

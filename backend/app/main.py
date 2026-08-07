@@ -6,6 +6,10 @@ from app.services.face_service import load_known_faces
 from fastapi import UploadFile, File
 from PIL import Image
 import numpy as np
+import os
+import shutil
+
+from fastapi import UploadFile, File, Form
 
 from app.services.face_service import load_known_faces, recognize_face
 
@@ -84,4 +88,29 @@ def register_person(data: RegisterRequest):
 
     return {
         "message": "Registration request received"
+    }
+from fastapi import UploadFile, File, Form
+import shutil
+
+@app.post("/upload-face")
+async def upload_face(
+    name: str = Form(...),
+    file: UploadFile = File(...)
+):
+
+    folder = os.path.join("faces", name.lower())
+    os.makedirs(folder, exist_ok=True)
+
+    image_count = len(os.listdir(folder)) + 1
+
+    image_path = os.path.join(
+        folder,
+        f"{image_count}.jpg"
+    )
+
+    with open(image_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    return {
+        "message": f"Image {image_count} saved"
     }
