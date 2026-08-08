@@ -12,7 +12,9 @@ export default function Home() {
   const [newName, setNewName] = useState("");
   const [newRelationship, setNewRelationship] = useState("");
   const [captureProgress, setCaptureProgress] = useState(0);
+  const [bbox, setBbox] = useState<number[] | null>(null);
   const isRecognizing = useRef(false);
+  const [showARCard, setShowARCard] = useState(false);
   const [memory, setMemory] = useState({
   name: "No visitor",
   relationship: "-",
@@ -54,22 +56,28 @@ const recognizeFromCamera = async () => {
     }
     const result = await response.json();
 
-    if (
-        result.recognized &&
-        result.person !== currentPerson
-    ) {
-        setCurrentPerson(result.person);
-        setLastDetection(
+    if (result.recognized) {
+        setBbox(result.bbox);
+
+        if (result.person !== currentPerson) {
+          setCurrentPerson(result.person);
+          
+          setLastDetection(
             new Date().toLocaleTimeString()
-        );
+          );
 
-        setSystemStatus("Visitor Recognized");
+          setSystemStatus("Visitor Recognized");
 
-        await recognizeVisitor(result.person);
-    }
+          await recognizeVisitor(result.person);
+          setShowARCard(true);
+        }
+    } 
+       
     else if (!result.recognized) {
 
       setCurrentPerson("");
+      setShowARCard(false);
+      setBbox(result.bbox);
       setLastDetection(
         new Date().toLocaleTimeString()
       );
@@ -113,17 +121,59 @@ useEffect(() => {
             📷 Live Camera
           </h2>
 
-          <Webcam
-            ref={webcamRef}
-            audio={false}
-            screenshotFormat="image/jpeg"
-            videoConstraints={{
-              width: 640,
-              height: 480,
-              facingMode: "user",
-            }}
-            className="rounded-xl w-full h-80 object-cover"
-          />
+          <div className="relative inline-block">
+
+            <Webcam
+              ref={webcamRef}
+              audio={false}
+              screenshotFormat="image/jpeg"
+              videoConstraints={{
+                width: 640,
+                height: 480,
+                facingMode: "user",
+              }}
+              className="rounded-xl w-full h-80 object-cover"
+            />
+
+            <div
+              className="absolute border-4 border-green-500 rounded-2xl pointer-events-none"
+              style={{
+                width: "210px",
+                height: "200px",
+                left: "60%",
+                top: "50%",
+                transform: "translate(-50%, -50%)",
+              }}
+            />
+            {showARCard && (
+              <div
+                className="absolute bg-white rounded-xl shadow-2xl border border-gray-300 p-4"
+                style={{
+                  top: "15%",
+                  right: "-280px",
+                  width: "250px",
+                  zIndex: 100,
+                }}
+              >
+                <h3 className="text-lg font-bold text-blue-700">
+                  😊 {memory.name}
+                </h3>
+
+                <p className="mt-2 text-black">
+                  ❤️ {memory.relationship}
+                </p>
+
+                <p className="mt-2 text-black">
+                  🕒 {memory.last_visit}
+                </p>
+
+                <p className="mt-2 text-black text-sm">
+                  📸 {memory.shared_memory}
+                </p>
+
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Memory Card */}

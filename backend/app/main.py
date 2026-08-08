@@ -60,17 +60,19 @@ async def recognize(file: UploadFile = File(...)):
     image = Image.open(file.file).convert("RGB")
     image = np.array(image)
 
-    person = recognize_face(image)
+    result = recognize_face(image)
 
-    if person is None:
+    if result["person"] is None:
         return {
             "recognized": False,
-            "person": None
+            "person": None,
+            "bbox": result["bbox"]
         }
 
     return {
         "recognized": True,
-        "person": person
+        "person": result["person"],
+        "bbox": result["bbox"]
     }
 from pydantic import BaseModel
 

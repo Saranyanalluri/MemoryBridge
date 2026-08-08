@@ -54,9 +54,13 @@ def recognize_face(image):
     faces = app.get(image)
 
     if len(faces) == 0:
-        return None
+      return {
+        "person": None,
+        "bbox": None
+    }
 
     embedding = faces[0].embedding
+    bbox = faces[0].bbox.astype(int).tolist()
 
     best_match = None
     best_score = -1
@@ -72,6 +76,12 @@ def recognize_face(image):
                 best_match = person
 
     if best_score > 0.45:
-        return best_match
+      return {
+        "person": best_match,
+        "bbox": bbox
+      }
 
-    return None
+    return {
+       "person": None,
+        "bbox": bbox
+    }
